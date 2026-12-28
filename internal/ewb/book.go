@@ -94,6 +94,22 @@ func (b *Book) Normalise() {
 	}
 }
 
+// Check refuses a book that no version of this tool would write: settings
+// the arithmetic cannot use, or a bill without its clock figures or with an
+// impossible distance. Such a file is damaged, and opening it would show
+// made-up expiry times.
+func (b *Book) Check() error {
+	if err := b.Params.Validate(); err != nil {
+		return fmt.Errorf("settings: %v", err)
+	}
+	for _, x := range b.Bills {
+		if x.Rules.KmPerDay < 1 || x.Rules.ODCKmPerDay < 1 || x.DistanceKm < 1 || x.DistanceKm > MaxKm || x.GeneratedAt.IsZero() {
+			return fmt.Errorf("bill %s (%s) has no usable distance, generation time or clock figures", x.ID, x.EWBNo)
+		}
+	}
+	return nil
+}
+
 // Confirmed reports whether the operator has confirmed the current settings
 // against the rules in force. Until then a prepared request is a draft.
 func (b *Book) Confirmed() bool { return !b.ConfirmedAt.IsZero() }
@@ -174,6 +190,9 @@ func (b *Book) AddBill(in BillInput, now time.Time) (Bill, error) {
 	}
 	if in.DistanceKm < 1 {
 		return Bill{}, errors.New("type the distance on the bill in whole km")
+	}
+	if in.DistanceKm > MaxKm {
+		return Bill{}, fmt.Errorf("%d km is longer than any route inside India: check the distance printed on the bill", in.DistanceKm)
 	}
 	if strings.TrimSpace(in.DocNo) == "" {
 		return Bill{}, errors.New("type the invoice or challan number, so the bill can be found again")

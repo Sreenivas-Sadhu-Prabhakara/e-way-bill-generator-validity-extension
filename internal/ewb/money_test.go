@@ -56,3 +56,20 @@ func TestRateAndTaxRounding(t *testing.T) {
 		t.Errorf("0.45 paisa rounds down, got %d", got)
 	}
 }
+
+// Review MSME-467: a pasted 13-digit amount overflowed paise × rate and
+// showed a negative tax. Amounts are capped where the product still fits.
+func TestLargestAmountDoesNotOverflowTax(t *testing.T) {
+	p, err := ParseRupees("99,99,99,99,999.99")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := Tax(p, 100000); got != p {
+		t.Fatalf("100%% of %s = %s", p, got)
+	}
+	for _, in := range []string{"999999999999", "9999999999999"} {
+		if _, err := ParseRupees(in); err == nil {
+			t.Errorf("ParseRupees(%q) accepted an amount whose tax overflows", in)
+		}
+	}
+}

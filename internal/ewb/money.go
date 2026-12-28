@@ -93,7 +93,8 @@ func ParseRupees(raw string) (Paise, error) {
 	if !plainDigits.MatchString(whole) {
 		return 0, fmt.Errorf("%q is not an amount in rupees", raw)
 	}
-	if len(whole) > 13 {
+	// 11 digits of rupees keeps paise × rate (Tax) inside int64.
+	if len(whole) > 11 {
 		return 0, fmt.Errorf("%q is too large to be a consignment amount", raw)
 	}
 	r, _ := strconv.ParseInt(whole, 10, 64)

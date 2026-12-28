@@ -63,7 +63,8 @@ func (b *Book) StatusAt(bill Bill, asOf time.Time) Status {
 		s.Computed = ValidUntil(at, s.Days)
 		s.Upto, s.UptoSource = s.Computed, "worked out by the tool from the distance"
 		if !portal.IsZero() {
-			if portal.Equal(s.Computed) {
+			// The portal prints valid upto to the minute (11:59 PM), the rule's end is 23:59:59.
+			if portal.Truncate(time.Minute).Equal(s.Computed.Truncate(time.Minute)) {
 				s.UptoSource = "portal, matches the tool"
 			} else {
 				s.Problems = append(s.Problems, fmt.Sprintf("The portal's valid upto (%s) differs from the rule worked out here (%s). The earlier one is used for reminders: check which is right on the portal.", FormatIST(portal), FormatIST(s.Computed)))

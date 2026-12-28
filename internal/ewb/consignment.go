@@ -310,6 +310,8 @@ func Prepare(c Consignment, p Params, limits []StateLimit, exempt []ExemptGoods,
 	if c.Mode != "nonmotorised" {
 		if c.DistanceKm < 1 {
 			r.errf("type the distance in whole km (at least 1)")
+		} else if c.DistanceKm > MaxKm {
+			r.errf("%d km is longer than any route inside India (Rule 138(10) counts distance within the country): check the figure", c.DistanceKm)
 		}
 		if code == "1" && NormaliseID(c.VehicleNo) == "" {
 			r.PartAOnly = true
@@ -328,7 +330,7 @@ func Prepare(c Consignment, p Params, limits []StateLimit, exempt []ExemptGoods,
 	if valueOK && len(c.Items) > 0 && modeOK {
 		r.Verdict = verdict(c, r, exempt)
 	}
-	if !r.PartAOnly && c.DistanceKm > 0 && c.Mode != "nonmotorised" {
+	if !r.PartAOnly && c.DistanceKm > 0 && c.DistanceKm <= MaxKm && c.Mode != "nonmotorised" {
 		r.Days = ValidityDays(c.DistanceKm, c.ODC, snap)
 		r.ValidUntil = ValidUntil(now, r.Days)
 	}
@@ -351,7 +353,8 @@ func verdict(c Consignment, r Result, exempt []ExemptGoods) *Verdict {
 		v.Code, v.Rule = "exempt", "Rule 138(14)(e)"
 		v.Text = "No e-way bill is needed: every line matches your own exempt-goods list (goods in the GST exemption schedule, other than de-oiled cake). Carry the bill of supply or delivery challan. The match is only as good as your list."
 		return v
-	case !r.Intra && (c.JobWork || c.Handicraft):
+	// Sub-supply type 4 "Job work" is itself a movement to a job worker.
+	case !r.Intra && (c.JobWork || (c.SupplyType == "O" && c.SubSupplyType == 4) || c.Handicraft):
 		v.Code, v.Rule = "needed", "Rule 138(1), provisos"
 		what := "an inter-State movement to a job worker"
 		if c.Handicraft {

@@ -55,6 +55,9 @@ func OpenStore(path string) (*Store, error) {
 		return nil, fmt.Errorf("the data file %s is not valid JSON: %w", absolute, err)
 	}
 	loaded.Normalise()
+	if err := loaded.Check(); err != nil {
+		return nil, fmt.Errorf("the data file %s is damaged (%v): put your backup copy in its place", absolute, err)
+	}
 	s.book = loaded
 	return s, nil
 }

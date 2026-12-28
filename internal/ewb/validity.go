@@ -6,6 +6,10 @@ import (
 	"time"
 )
 
+// MaxKm is a sanity bound, not a rule: Rule 138(10) counts distance within
+// India, and no route inside India is this long. A larger figure is a typo.
+const MaxKm = 5000
+
 // ValidityDays is the number of days Rule 138(10) gives for a distance: one
 // day for the first perDay km and one more for every further perDay km or
 // part of it, which is the distance divided by perDay rounded up, at least one.
@@ -52,6 +56,9 @@ func ParseIST(raw string) (time.Time, error) {
 	s := strings.TrimSpace(raw)
 	for _, l := range layouts {
 		if t, err := time.ParseInLocation(l, s, IST); err == nil {
+			if t.Year() < 2018 || t.Year() > 2099 { // e-way bills began in 2018
+				return time.Time{}, fmt.Errorf("%q: the year %d cannot be on an e-way bill", raw, t.Year())
+			}
 			return t, nil
 		}
 	}

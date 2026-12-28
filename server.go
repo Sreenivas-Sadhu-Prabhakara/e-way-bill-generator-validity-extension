@@ -268,9 +268,13 @@ func decodeBody(r *http.Request, target any) error {
 }
 
 func writeJSON(w http.ResponseWriter, status int, payload any) {
+	raw, err := json.Marshal(payload)
+	if err != nil { // never an empty 200 the page would read as success
+		status, raw = http.StatusInternalServerError, []byte(`{"error":"the tool could not encode its answer"}`)
+	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(payload)
+	_, _ = w.Write(append(raw, '\n'))
 }
 
 func writeError(w http.ResponseWriter, status int, err error) {

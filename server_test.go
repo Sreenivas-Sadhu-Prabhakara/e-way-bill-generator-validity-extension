@@ -159,3 +159,26 @@ func TestUIIsEmbedded(t *testing.T) {
 		t.Fatalf("%d", rec.Code)
 	}
 }
+
+// Review MSME-467: a file a person or another program edited into
+// nonsense is refused at start-up, not opened with made-up validity.
+func TestInconsistentFileIsRefused(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "d.json")
+	body := `{"bills":[{"id":"B1","ewbNo":"123412341234","distanceKm":590,"mode":"road","generatedAt":"2026-12-28T09:00:00+05:30","rules":{}}]}`
+	if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := OpenStore(p); err == nil || !strings.Contains(err.Error(), "B1") {
+		t.Fatalf("inconsistent file: %v", err)
+	}
+}
+
+// Review MSME-467: a reply that cannot be encoded must be an error, never
+// an empty 200 that the page reads as success.
+func TestUnencodableReplyIsAnError(t *testing.T) {
+	rec := httptest.NewRecorder()
+	writeJSON(rec, http.StatusOK, map[string]any{"t": time.Date(10000, 1, 1, 0, 0, 0, 0, time.UTC)})
+	if rec.Code != http.StatusInternalServerError || !strings.Contains(rec.Body.String(), "error") {
+		t.Fatalf("%d %q", rec.Code, rec.Body.String())
+	}
+}

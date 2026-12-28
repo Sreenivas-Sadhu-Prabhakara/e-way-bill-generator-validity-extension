@@ -224,3 +224,31 @@ func TestRequestBody(t *testing.T) {
 		}
 	}
 }
+
+// Review MSME-467: choosing the sub-supply type "Job work" is itself saying
+// the goods go to a job worker; the proviso must apply without a second tick.
+func TestJobWorkSubTypeNeedsABillAtAnyValue(t *testing.T) {
+	c := base("20,000", "0")
+	c.SubSupplyType, c.DocType = 4, "CHL"
+	if v := prep(c, nil, nil).Verdict; v.Code != "needed" || !strings.Contains(v.Text, "job worker") {
+		t.Fatalf("inter-State job work below the limit: %+v", v)
+	}
+	c.To = Party{GSTIN: gstKA2, Name: "Job worker", Place: "Mysuru", PIN: "570001"}
+	if v := prep(c, nil, nil).Verdict; v.Code != "not-needed" {
+		t.Fatalf("intra-State job work below the limit is judged by value: %+v", v)
+	}
+}
+
+// Review MSME-467: a distance no route in India has must be refused, not
+// turned into a validity date the interface cannot even show.
+func TestDistanceBeyondIndiaIsRefused(t *testing.T) {
+	c := base("60000", "18")
+	c.DistanceKm = 999999999
+	r := prep(c, nil, nil)
+	if r.Ready || r.Days != 0 || !strings.Contains(strings.Join(r.Errors, " "), "km") {
+		t.Fatalf("huge distance: ready=%v days=%d %v", r.Ready, r.Days, r.Errors)
+	}
+	if _, err := json.Marshal(r); err != nil {
+		t.Fatalf("the result cannot be sent to the page: %v", err)
+	}
+}

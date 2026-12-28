@@ -297,3 +297,50 @@ func TestBookRoundTripKeepsTimes(t *testing.T) {
 		t.Fatal("round trip changed the bill")
 	}
 }
+
+// Review MSME-467: the portal prints "valid upto" to the minute (11:59 PM).
+// Typed as 23:59 it is the same expiry as the rule's 23:59:59, not a mismatch.
+func TestPortalUptoTypedToTheMinuteMatches(t *testing.T) {
+	b := New()
+	bill, err := b.AddBill(BillInput{EWBNo: "341001234567", DocNo: "X", DistanceKm: 346, Mode: "road", VehicleNo: "KA01AB1234",
+		GeneratedAt: "2026-12-28 09:00", PortalUpto: "2026-12-30 23:59"}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := b.StatusAt(bill, now)
+	if len(s.Problems) != 0 || !s.Upto.Equal(at("2026-12-30 23:59:59")) {
+		t.Fatalf("%s %v", FormatIST(s.Upto), s.Problems)
+	}
+}
+
+// Review MSME-467: one mistyped distance made /api/state unreadable for
+// every bill, and an append-only book cannot drop it.
+func TestBillWithImpossibleDistanceIsRefused(t *testing.T) {
+	b := New()
+	_, err := b.AddBill(BillInput{EWBNo: "341001234567", DocNo: "X", DistanceKm: 999999999, Mode: "road", VehicleNo: "KA01AB1234",
+		GeneratedAt: "2026-12-28 09:00"}, now)
+	if err == nil {
+		t.Fatal("a distance longer than any route in India was recorded")
+	}
+	if _, err := ParseIST("9999-12-31 23:59"); err == nil {
+		t.Error("a year no e-way bill can carry was accepted")
+	}
+}
+
+// Review MSME-467: a book whose bill lost its clock figures read a 590 km
+// bill as valid for 590 days. Such a file is damaged and must be refused.
+func TestInconsistentBookFailsCheck(t *testing.T) {
+	b, _ := newBook(t, "2026-12-28 09:00", 590)
+	if err := b.Check(); err != nil {
+		t.Fatalf("a good book: %v", err)
+	}
+	b.Bills[0].Rules = Snapshot{}
+	if err := b.Check(); err == nil {
+		t.Fatal("a bill with no km-per-day figure passed")
+	}
+	b, _ = newBook(t, "2026-12-28 09:00", 590)
+	b.Params.KmPerDay = -3
+	if err := b.Check(); err == nil {
+		t.Fatal("negative km per day in the settings passed")
+	}
+}
