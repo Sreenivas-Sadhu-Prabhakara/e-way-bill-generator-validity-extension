@@ -1,0 +1,12 @@
+# the built binary
+/e-way-bill-generator-validity-extension
+/e-way-bill-generator-validity-extension.exe
+
+# the bill book: your GSTINs, bill numbers and consignments, never commit it
+*-data.json
+*-data.json.tmp-*
+*.ics
+
+.tmp/
+.DS_Store
+*.swp

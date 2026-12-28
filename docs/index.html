@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>E-way Bill Generator &amp; Validity Tracker · Open MSME</title>
+<meta name="description" content="A free offline tool that checks whether an Indian GST consignment needs an e-way bill, prepares the NIC generate request, and tracks each bill's validity to midnight with reminders before the extension window opens.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> E-way Bill Validity <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Tax · India · CGST Rule 138</p>
+    <h1>E-way bill generator and validity tracker</h1>
+    <p class="lede">An e-way bill runs out at midnight, not 24 hours after it was made, and the portal accepts an extension only in a few hours around that moment. Miss it and the goods on the road are liable to detention. This tool checks whether a bill is needed, prepares the request, and watches every bill's clock so the extension is done in time.</p>
+    <div class="who">
+      <span class="pill">Traders, small manufacturers, transporters</span>
+      <span class="pill reg">CGST Rule 138(1), (9), (10), (14)</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <p><strong>Prepare a bill.</strong> Type one consignment as it is on the invoice or challan. The tool checks the GSTINs (check character and State code), PIN codes, HSN, document date and type, works out IGST or CGST plus SGST per line, and adds up the consignment value as Rule 138(1) defines it: tax and cess included, exempt lines on a mixed invoice left out. It then says whether a bill is needed and names the rule it used. A ready consignment gets the body of the NIC "generate e-way bill" request, which you or your GSP submit. The tool never contacts the portal.</p>
+    <p><strong>Record the bill.</strong> Type in the bill number and generation time the portal returns, and the "valid upto" it printed. Bills and events are append-only: nothing can be edited or deleted. A mistake is voided with a reason and stays visible.</p>
+    <p><strong>Watch the clock.</strong> The validity board works out, for every bill, when it expires, when the extension window opens and closes, the 360-day life limit and the 24-hour cancellation limit. It sorts the bills most urgent first and says in words what to do. A calendar file (.ics) puts the reminders on your own phone.</p>
+
+    <h2>Who it's for</h2>
+    <p>Small traders, manufacturers and transporters in India who move goods worth more than Rs 50,000 and make bills one at a time on the portal. For a whole sheet of invoices at once, use the sibling tool <a href="https://sreenivas-sadhu-prabhakara.github.io/e-way-bill-bulk-generator-expiry/">E-Way Bill Bulk Generator &amp; Expiry Guard</a>. For farm produce, see the <a href="https://sreenivas-sadhu-prabhakara.github.io/agri-e-way-bill-exemption-checker/">agri e-way bill exemption checker</a>.</p>
+
+    <h2>Worked example (made up)</h2>
+    <p>The firm, GSTIN and numbers below are invented to show the arithmetic. Do not copy them.</p>
+    <p>A Pune pump maker (GSTIN 27ABCDE1234F1Z0) sends two monoblock pumps, taxable value Rs 1,00,000, and spares, Rs 12,345.67, both at 18%, to an unregistered farm in Indore, Madhya Pradesh. Freight on the invoice is Rs 1,500. The distance is 590 km by road.</p>
+    <ul>
+      <li>Pune to Indore crosses a State line, so the tax is IGST: 18% of 1,00,000 is 18,000.00; 18% of 12,345.67 is 2,222.2206, rounded half up to 2,222.22.</li>
+      <li>Consignment value: 1,00,000 + 12,345.67 + 18,000.00 + 2,222.22 + 1,500 = <strong>Rs 1,34,067.89</strong>. This is above Rs 50,000, so a bill is needed (Rule 138(1)).</li>
+      <li>Validity: 590 km is 200 + 200 + 190, which makes 3 days. Generated at 09:00 on 27 December, it runs to <strong>23:59:59 on 30 December</strong>, three midnights later, not to 09:00.</li>
+      <li>Extension window: from 8 hours before expiry to 8 hours after it, 15:59 on 30 December to 07:59 on 31 December. With the default 4-hour lead, the reminder comes at 11:59 on 30 December.</li>
+      <li>Life limit: 360 days from 27 December 2026 is the end of 22 December 2027.</li>
+    </ul>
+
+    <h2>The rules it implements</h2>
+    <div class="tablewrap" tabindex="0">
+    <table class="breakdown">
+      <thead><tr><th>Rule</th><th>What the tool does</th><th>Default</th></tr></thead>
+      <tbody>
+        <tr><td>CGST Rule 138(1) and its Explanation</td><td>Value = taxable + tax + cess, exempt lines on a mixed invoice excluded. A bill is needed only if the value is <em>above</em> the limit. Inter-State job work and handicraft movements need one at any value.</td><td>Rs 50,000</td></tr>
+        <tr><td>State rules</td><td>A limit for movement inside one State, entered by you with its source. None is built in.</td><td>none</td></tr>
+        <tr><td>Rule 138(10) table</td><td>One day per 200 km or part; per 20 km for over-dimensional cargo or a ship leg.</td><td>200 / 20 km</td></tr>
+        <tr><td>Rule 138(10), Explanation 1</td><td>Each day ends at midnight of the following day, in India time.</td><td>fixed</td></tr>
+        <tr><td>Rule 138(10), third proviso, and portal practice</td><td>Extension only from 8 hours before to 8 hours after expiry. The new "valid upto" must be typed from the portal; the tool does not guess it.</td><td>8 h / 8 h</td></tr>
+        <tr><td>Rule 138(9)</td><td>Cancellation only within 24 hours of generation. A Part A-only number lapses if Part B is not filled in within 15 days.</td><td>24 h, 15 days</td></tr>
+        <tr><td>Portal limits (2025)</td><td>Refuses a document older than 180 days; stops extensions at 360 days from generation.</td><td>180 / 360 days</td></tr>
+        <tr><td>Rule 138(14)(b) and (e)</td><td>Non-motorised conveyance: no bill. Goods on your own exempt-goods list (the GST exemption schedule, never de-oiled cake): no bill. The list ships empty.</td><td>empty list</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>Every figure is shown with its source in <strong>Settings &amp; rules</strong> and can be changed there. Until you confirm the figures, the tool does not give a request body.</p>
+
+    <h2>Install and run</h2>
+<pre tabindex="0"><code>git clone https://github.com/sreenivas-sadhu-prabhakara/e-way-bill-generator-validity-extension
+cd e-way-bill-generator-validity-extension
+go build -o ewb .
+./ewb -addr 127.0.0.1:8080 -data ./ewb-data.json
+# open http://127.0.0.1:8080/</code></pre>
+    <p>Go 1.25 or later, standard library only. The data is one JSON file, readable only by your own user account.</p>
+
+    <h2>What it does not do</h2>
+    <ul>
+      <li>It does not talk to the NIC system. Direct API access needs GSP or API registration and credentials; this tool holds none.</li>
+      <li>The request body is this tool's working layout of the "generate" request, using the field names GSPs document. The official schema could not be opened when this was written. Check it before you submit.</li>
+      <li>It handles regular transactions only (bill-to and ship-to the same party), ad valorem cess only, and no metro rail mode, whose code was not found.</li>
+      <li>It does not check the Rule 138(3) 50 km Part B relaxation, the other Rule 138(14) clauses, or penalties.</li>
+      <li>E-way bill numbers of 12 or 14 digits are accepted. The 14-digit format from 1 January 2027 rests on one reported advisory.</li>
+      <li>Not legal advice. The notified rule wins.</li>
+    </ul>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>Part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a>: free, open-source software for micro and small businesses. MIT licence.</p>
+  </div>
+</footer>
+<script src="assets/ui.js"></script>
+</body>
+</html>

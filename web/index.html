@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>E-way Bill Generator &amp; Validity Tracker · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> E-way Bill Validity <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your bill book is stored"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Tax · India · CGST Rule 138</p>
+    <h1>E-way bill generator and validity tracker</h1>
+    <p class="lede">Check whether a consignment needs an e-way bill, prepare the request for the NIC e-way bill system, then watch every bill's clock: it runs to midnight, and an extension is accepted only in a short window around expiry. Nothing is sent anywhere: you generate and extend on the portal, and type its numbers back in here.</p>
+    <div class="who">
+      <span class="pill">Traders, small manufacturers, transporters</span>
+      <span class="pill reg">CGST Rule 138(1), (9), (10), (14)</span>
+      <span class="pill">Runs on your machine</span>
+    </div>
+  </section>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="board" aria-pressed="true">Validity board</button>
+    <button type="button" data-tab="prepare" aria-pressed="false">Prepare a bill</button>
+    <button type="button" data-tab="record" aria-pressed="false">Record bill or event</button>
+    <button type="button" data-tab="settings" aria-pressed="false">Settings &amp; rules</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+  <p class="note draftnote" id="draft-banner" hidden>Settings not yet confirmed: the tool will not give a request body until you check each figure under <strong>Settings &amp; rules</strong> and confirm it.</p>
+
+  <!-- ───────── board ───────── -->
+  <section class="card panel" id="panel-board">
+    <h2>Which bills need action, and by when</h2>
+    <p class="hint" id="asof"></p>
+    <div class="counts" id="counts"></div>
+    <div class="btnrow noprint">
+      <a class="btn ghost" href="/api/reminders.ics" download>Download reminders (.ics)</a>
+      <button class="btn ghost" type="button" id="print">Print board</button>
+    </div>
+    <p class="hint">The calendar file is a snapshot of the reminders now. After you record an extension, download it again. A reminder fires on your own phone only if you import the file into its calendar.</p>
+    <div id="board"></div>
+  </section>
+
+  <!-- ───────── prepare ───────── -->
+  <section class="card panel" id="panel-prepare" hidden>
+    <h2>Prepare one e-way bill</h2>
+    <p class="hint">Type the consignment as it is on the invoice or challan. The tool checks it, works out the consignment value, says whether Rule 138 needs a bill and why, and gives the request body for the NIC system. It does not submit it.</p>
+    <form id="prep-form" novalidate>
+      <fieldset>
+        <legend>Movement and document</legend>
+        <div class="row3">
+          <div class="field"><label for="p-supply">Supply</label>
+            <select id="p-supply"><option value="O">Outward</option><option value="I">Inward</option></select></div>
+          <div class="field"><label for="p-sub">Sub-supply type</label><select id="p-sub"></select></div>
+          <div class="field"><label for="p-doctype">Document type</label><select id="p-doctype"></select></div>
+        </div>
+        <div class="field" id="p-subdesc-f" hidden><label for="p-subdesc">Describe 'Others'</label><input type="text" id="p-subdesc" maxlength="20"></div>
+        <div class="row2">
+          <div class="field"><label for="p-docno">Document number <span class="hint">up to 16 characters</span></label><input type="text" id="p-docno" maxlength="16" placeholder="INV/26-27/0001"></div>
+          <div class="field"><label for="p-docdate">Document date</label><input type="date" id="p-docdate"></div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>From (consignor)</legend>
+        <div class="row2">
+          <div class="field"><label for="p-fgstin">GSTIN <span class="hint">or URP if unregistered</span></label><input type="text" id="p-fgstin" maxlength="20" autocomplete="off" placeholder="15 characters"></div>
+          <div class="field"><label for="p-fname">Name</label><input type="text" id="p-fname" maxlength="100"></div>
+        </div>
+        <div class="field"><label for="p-faddr">Address</label><input type="text" id="p-faddr" maxlength="120"></div>
+        <div class="row3">
+          <div class="field"><label for="p-fplace">Place</label><input type="text" id="p-fplace" maxlength="50"></div>
+          <div class="field"><label for="p-fpin">PIN</label><input type="text" id="p-fpin" inputmode="numeric" maxlength="6"></div>
+          <div class="field"><label for="p-fstate">State <span class="hint">URP only</span></label><select id="p-fstate" class="statesel"></select></div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>To (consignee)</legend>
+        <div class="row2">
+          <div class="field"><label for="p-tgstin">GSTIN <span class="hint">or URP if unregistered</span></label><input type="text" id="p-tgstin" maxlength="20" autocomplete="off" placeholder="15 characters"></div>
+          <div class="field"><label for="p-tname">Name</label><input type="text" id="p-tname" maxlength="100"></div>
+        </div>
+        <div class="field"><label for="p-taddr">Address</label><input type="text" id="p-taddr" maxlength="120"></div>
+        <div class="row3">
+          <div class="field"><label for="p-tplace">Place</label><input type="text" id="p-tplace" maxlength="50"></div>
+          <div class="field"><label for="p-tpin">PIN</label><input type="text" id="p-tpin" inputmode="numeric" maxlength="6"></div>
+          <div class="field"><label for="p-tstate">State <span class="hint">URP only</span></label><select id="p-tstate" class="statesel"></select></div>
+        </div>
+        <div class="field"><label for="p-shipto">Ship-to GSTIN <span class="hint">optional; the rule making it compulsory is on hold</span></label><input type="text" id="p-shipto" maxlength="20" autocomplete="off"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Goods</legend>
+        <div id="items"></div>
+        <div class="btnrow"><button class="btn ghost" type="button" id="add-item">Add a line</button></div>
+        <div class="field"><label for="p-other">Other charges on the invoice (Rs) <span class="hint">freight, packing; blank if none</span></label><input type="text" id="p-other" inputmode="decimal"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Transport</legend>
+        <div class="row3">
+          <div class="field"><label for="p-mode">Mode</label>
+            <select id="p-mode"><option value="road">Road</option><option value="rail">Rail</option><option value="air">Air</option><option value="ship">Ship</option><option value="nonmotorised">Non-motorised (cart, cycle)</option></select></div>
+          <div class="field"><label for="p-km">Distance (km) <span class="hint">PIN to PIN</span></label><input type="number" id="p-km" min="1" step="1" inputmode="numeric"></div>
+          <div class="field"><label for="p-vehicle">Vehicle number <span class="hint">blank = Part A only</span></label><input type="text" id="p-vehicle" maxlength="20" autocomplete="off"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="p-tid">Transporter ID <span class="hint">optional</span></label><input type="text" id="p-tid" maxlength="20" autocomplete="off"></div>
+          <div class="field"><label for="p-tname2">Transporter name <span class="hint">optional</span></label><input type="text" id="p-tname2" maxlength="100"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="p-tdoc">Transport document no. <span class="hint">LR, RR, AWB, B/L</span></label><input type="text" id="p-tdoc" maxlength="15"></div>
+          <div class="field"><label for="p-tdocdate">Transport document date</label><input type="date" id="p-tdocdate"></div>
+        </div>
+        <label class="check"><input type="checkbox" id="p-odc"> Over-dimensional cargo, or a shipment with a ship leg (one day per 20 km)</label>
+      </fieldset>
+      <fieldset>
+        <legend>Movements that need a bill at any value</legend>
+        <label class="check"><input type="checkbox" id="p-jobwork"> Inter-State movement to a job worker</label>
+        <label class="check"><input type="checkbox" id="p-handicraft"> Inter-State movement of handicraft goods by a person exempt from registration</label>
+      </fieldset>
+      <div class="btnrow"><button class="btn primary" type="submit">Check this consignment</button><button class="btn ghost" type="button" id="prep-clear">Clear the form</button></div>
+    </form>
+    <div id="prep-out" aria-live="polite"></div>
+  </section>
+
+  <!-- ───────── record ───────── -->
+  <section class="card panel" id="panel-record" hidden>
+    <h2>Record a bill the portal generated</h2>
+    <p class="hint">Copy these from the e-way bill the portal printed. A recorded bill cannot be edited or deleted; if something was typed wrong, void it below and record it again.</p>
+    <form id="bill-form" novalidate>
+      <div class="row2">
+        <div class="field"><label for="b-no">E-way bill number <span class="hint">12 or 14 digits</span></label><input type="text" id="b-no" inputmode="numeric" maxlength="20" autocomplete="off"></div>
+        <div class="field"><label for="b-gen">Generated at (India time) <button type="button" class="linkbtn" data-now="b-gen">now</button></label><input type="datetime-local" id="b-gen"></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label for="b-doc">Document number</label><input type="text" id="b-doc" maxlength="16"></div>
+        <div class="field"><label for="b-docdate">Document date</label><input type="date" id="b-docdate"></div>
+        <div class="field"><label for="b-km">Distance on the bill (km)</label><input type="number" id="b-km" min="1" step="1" inputmode="numeric"></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label for="b-from">From place</label><input type="text" id="b-from" maxlength="50"></div>
+        <div class="field"><label for="b-to">To place</label><input type="text" id="b-to" maxlength="50"></div>
+        <div class="field"><label for="b-mode">Mode</label>
+          <select id="b-mode"><option value="road">Road</option><option value="rail">Rail</option><option value="air">Air</option><option value="ship">Ship</option></select></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="b-vehicle">Vehicle number</label><input type="text" id="b-vehicle" maxlength="20" autocomplete="off"></div>
+        <div class="field"><label for="b-upto">Valid upto, as the portal printed it <span class="hint">optional, recommended</span></label><input type="datetime-local" id="b-upto" step="1"></div>
+      </div>
+      <label class="check"><input type="checkbox" id="b-parta"> Part A only: no vehicle entered yet, so validity has not started</label>
+      <label class="check"><input type="checkbox" id="b-odc"> Over-dimensional cargo, or a shipment with a ship leg</label>
+      <div class="btnrow"><button class="btn primary" type="submit">Record this bill</button></div>
+    </form>
+
+    <h2 class="sub2h" id="event-h">Record what happened to a bill</h2>
+    <form id="event-form" novalidate>
+      <div class="row2">
+        <div class="field"><label for="e-bill">Bill</label><select id="e-bill"></select></div>
+        <div class="field"><label for="e-kind">What happened</label>
+          <select id="e-kind">
+            <option value="extend">Validity extended on the portal</option>
+            <option value="partb">Part B entered or vehicle changed</option>
+            <option value="delivered">Goods delivered</option>
+            <option value="cancelled">Cancelled on the portal</option>
+            <option value="void">Void an entry typed in error</option>
+          </select></div>
+      </div>
+      <div class="field" data-for="extend partb delivered cancelled"><label for="e-at">When it happened (India time) <span class="hint">blank = now</span></label><input type="datetime-local" id="e-at"></div>
+      <div class="field" data-for="partb"><label for="e-vehicle">Vehicle number</label><input type="text" id="e-vehicle" maxlength="20" autocomplete="off"></div>
+      <div class="row2" data-for="extend">
+        <div class="field"><label for="e-km">Remaining distance given (km)</label><input type="number" id="e-km" min="1" step="1" inputmode="numeric"></div>
+        <div class="field"><label for="e-reason">Reason chosen on the portal</label><input type="text" id="e-reason" maxlength="100" placeholder="Transhipment, accident, natural calamity..."></div>
+      </div>
+      <div class="field" data-for="extend partb"><label for="e-upto">New valid upto, as the portal shows it <span class="hint" id="e-upto-hint">required for an extension</span></label><input type="datetime-local" id="e-upto" step="1"></div>
+      <p class="hint" id="e-estimate" data-for="extend"></p>
+      <div class="row2" data-for="void">
+        <div class="field"><label for="e-voids">Entry to void</label><select id="e-voids"></select></div>
+        <div class="field"><label for="e-vreason">Why</label><input type="text" id="e-vreason" maxlength="200"></div>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Record</button></div>
+    </form>
+  </section>
+
+  <!-- ───────── settings ───────── -->
+  <section class="card panel" id="panel-settings" hidden>
+    <h2>Settings and the rules behind them</h2>
+    <p class="hint">Every figure the tool uses is here with where it was read. The notified rule wins over any default. A change applies to bills recorded after it; a bill already recorded keeps the figures it was recorded with.</p>
+    <form id="params-form" novalidate>
+      <div id="params"></div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save figures</button><button class="btn ghost" type="button" id="params-reset">Back to defaults</button></div>
+    </form>
+    <div class="confirmbox">
+      <p id="confirm-state"></p>
+      <label class="check"><input type="checkbox" id="confirm-check"> I have checked each figure above against the rules and the e-way bill portal notices in force today.</label>
+      <div class="btnrow"><button class="btn primary" type="button" id="confirm-btn">Confirm figures</button></div>
+    </div>
+
+    <h3 class="sub">State limits for movement inside a State</h3>
+    <p class="hint">A State can set its own value limit for movement within it. None is built in. Enter one only from the State's notification, and name it.</p>
+    <div id="limits"></div>
+    <div class="btnrow"><button class="btn ghost" type="button" id="add-limit">Add a State</button><button class="btn primary" type="button" id="save-limits">Save State limits</button></div>
+
+    <h3 class="sub">Your exempt-goods list, Rule 138(14)(e)</h3>
+    <p class="hint">No e-way bill is needed for goods in the GST exemption schedule, other than de-oiled cake. The rule text on the CBIC site still names Notification 2/2017-Central Tax (Rate); reports say 10/2025 replaced it. The tool ships this list empty and never fills it from memory: add only entries you have read in the notification, with its serial number. A line whose HSN starts with an entry here counts as exempt.</p>
+    <div id="exempt"></div>
+    <div class="btnrow"><button class="btn ghost" type="button" id="add-exempt">Add an entry</button><button class="btn primary" type="button" id="save-exempt">Save the list</button></div>
+  </section>
+
+  <p class="note">This tool works from what you type and from the rule figures above, nothing else. It never contacts the e-way bill portal, so the portal's own record always wins: if it shows a different time, the tool uses the earlier of the two and says so. Not legal advice.</p>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>Part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a>. MIT licence. For many invoices at once, see the sibling <a href="https://sreenivas-sadhu-prabhakara.github.io/e-way-bill-bulk-generator-expiry/">bulk e-way bill generator</a>.</p>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
